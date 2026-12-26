@@ -7,35 +7,37 @@ import { describe, it, expect, vi } from 'vitest';
 const wait = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 describe('requestAnimationFrame mock', () => {
-    it('runs the callback', async () => {
-        const callback = vi.fn();
-        requestAnimationFrame(callback);
+    it('cancels only the given frame', async () => {
+        const cancelled = vi.fn();
+        const id = requestAnimationFrame(cancelled);
+        const other = new Promise((resolve) => requestAnimationFrame(resolve));
+        cancelAnimationFrame(id);
+        cancelAnimationFrame(id);
+        cancelAnimationFrame(-1);
+        await other;
         await wait();
-        expect(callback).toHaveBeenCalledTimes(1);
+        expect(cancelled).not.toHaveBeenCalled();
     });
 
-    it('does not run a cancelled callback', async () => {
-        const callback = vi.fn();
-        cancelAnimationFrame(requestAnimationFrame(callback));
-        await wait();
-        expect(callback).not.toHaveBeenCalled();
-    });
-
+    // These two run in order: the first leaves a loop behind for the second.
     describe('when a test ends', () => {
         let frames = 0;
-        const loop = () => {
-            frames++;
-            requestAnimationFrame(loop);
-        };
 
         it('has a loop that is still running', async () => {
-            requestAnimationFrame(loop);
-            await wait();
-            expect(frames).toBeGreaterThan(1);
+            await new Promise((resolve) => {
+                const loop = () => {
+                    frames++;
+                    if (frames === 2) resolve();
+                    requestAnimationFrame(loop);
+                };
+                requestAnimationFrame(loop);
+            });
+            expect(frames).toBeGreaterThanOrEqual(2);
         });
 
         it('stops that loop', async () => {
             const framesBefore = frames;
+            expect(framesBefore).toBeGreaterThanOrEqual(2);
             await wait();
             expect(frames).toBe(framesBefore);
         });
