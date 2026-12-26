@@ -10,13 +10,18 @@ describe('requestAnimationFrame mock', () => {
     it('cancels only the given frame', async () => {
         const cancelled = vi.fn();
         const id = requestAnimationFrame(cancelled);
-        const other = new Promise((resolve) => requestAnimationFrame(resolve));
+        const other = vi.fn();
+        const otherRan = new Promise((resolve) => requestAnimationFrame(() => {
+            other();
+            resolve();
+        }));
         cancelAnimationFrame(id);
         cancelAnimationFrame(id);
         cancelAnimationFrame(-1);
-        await other;
+        await otherRan;
         await wait();
         expect(cancelled).not.toHaveBeenCalled();
+        expect(other).toHaveBeenCalledTimes(1);
     });
 
     // These two run in order: the first leaves a loop behind for the second.
