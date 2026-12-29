@@ -1,6 +1,7 @@
 import { test, expect } from 'vitest';
-import { ACHIEVEMENTS } from '../../game.js';
+import { checkAchievements } from '../../game.js';
 
 test('unlocks First Contact after one docking', () => {
-    expect(ACHIEVEMENTS.first_dock.check({ totalDockings: 1 })).toBe(true);
+    const unlocked = checkAchievements({ totalDockings: 1 }, { totalDockings: 0, unlocked: {} });
+    expect(unlocked.map((achievement) => achievement.id)).toContain('first_dock');
 });
