@@ -145,14 +145,19 @@ globalThis.webkitAudioContext = globalThis.AudioContext;
 
 // ===== requestAnimationFrame Mock =====
 let rafId = 0;
+const pendingFrames = new Map(); // frame id -> timer
 globalThis.requestAnimationFrame = vi.fn((callback) => {
-    rafId++;
-    setTimeout(() => callback(performance.now()), 0);
-    return rafId;
+    const id = ++rafId;
+    pendingFrames.set(id, setTimeout(() => {
+        pendingFrames.delete(id);
+        callback(performance.now());
+    }, 0));
+    return id;
 });
 
 globalThis.cancelAnimationFrame = vi.fn((id) => {
-    clearTimeout(id);
+    clearTimeout(pendingFrames.get(id));
+    pendingFrames.delete(id);
 });
 
 // ===== DOM Setup =====
@@ -275,5 +280,8 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.clearAllTimers();
+    // The game loop never stops by itself, so it would run on after its test.
+    pendingFrames.forEach((timer) => clearTimeout(timer));
+    pendingFrames.clear();
     console.error = originalConsoleError;
 });
