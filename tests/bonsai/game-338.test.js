@@ -1,7 +1,7 @@
 import { test, expect } from 'vitest';
 import { resolveCampaignDay } from '../../game.js';
 
-test('uses one supply after a rough failure', () => {
+test('a rough failure uses one supply, and the repair uses another', () => {
     const { campaign } = resolveCampaignDay(
         {
             day: 1,
